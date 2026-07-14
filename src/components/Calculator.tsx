@@ -12,11 +12,37 @@ import {
   ShieldAlert,
   ChevronRight,
   AlertCircle,
-  HelpCircle as QuestionIcon
+  HelpCircle as QuestionIcon,
+  X
 } from 'lucide-react';
 import { synth } from './AudioSynth';
 
 type PaywallScreenType = 'license' | 'complete-payment' | 'processing' | 'gateway-offline';
+
+const formatExpression = (expr: string): string => {
+  if (!expr || expr === '🔒 LOCKED') return '0';
+  
+  // Split expression by operators while retaining operators in the resulting array
+  return expr.split(/([+−×÷%])/).map(part => {
+    const trimmed = part.trim();
+    if (!trimmed) return part;
+    if (['+', '−', '×', '÷', '%'].includes(trimmed)) {
+      return part;
+    }
+    
+    // Format numeric parts with proper commas
+    if (/^-?[0-9.]+$/.test(trimmed)) {
+      const parts = trimmed.split('.');
+      const integerPart = parseInt(parts[0], 10);
+      if (!isNaN(integerPart)) {
+        const formattedInt = integerPart.toLocaleString('en-US');
+        const hasDecimalPoint = trimmed.includes('.');
+        return hasDecimalPoint ? `${formattedInt}.${parts[1] || ''}` : formattedInt;
+      }
+    }
+    return part;
+  }).join('');
+};
 
 export default function Calculator() {
   const [expression, setExpression] = useState<string>('');
@@ -25,6 +51,7 @@ export default function Calculator() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [paywallOpen, setPaywallOpen] = useState<boolean>(false);
   const [paywallScreen, setPaywallScreen] = useState<PaywallScreenType>('license');
+  const [aboutOpen, setAboutOpen] = useState<boolean>(false);
   
   const [lastCalculatedPrice, setLastCalculatedPrice] = useState<string>('499');
   const [activeEasterEgg, setActiveEasterEgg] = useState<string>('');
@@ -59,11 +86,23 @@ export default function Calculator() {
     "Finalizing payment..."
   ];
 
-  // Keypress event listener
+  // Keypress event listener for accessibility keyboard support
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (paywallOpen) return;
       const key = e.key;
+      
+      if (key === 'Escape') {
+        if (paywallOpen) {
+          closePaywallAndGoBack();
+          return;
+        }
+        if (aboutOpen) {
+          setAboutOpen(false);
+          return;
+        }
+      }
+
+      if (paywallOpen || aboutOpen) return;
       
       if (/[0-9]/.test(key)) {
         handleInput(key);
@@ -77,7 +116,7 @@ export default function Calculator() {
         handleEquals();
       } else if (key === 'Backspace') {
         handleBackspace();
-      } else if (key === 'Escape' || key.toLowerCase() === 'c') {
+      } else if (key.toLowerCase() === 'c') {
         handleClear();
       } else if (key === '.') {
         handleInput('.');
@@ -88,7 +127,7 @@ export default function Calculator() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [expression, paywallOpen, soundEnabled]);
+  }, [expression, paywallOpen, aboutOpen, soundEnabled]);
 
   const playClickSound = () => {
     if (soundEnabled) {
@@ -260,7 +299,7 @@ export default function Calculator() {
   };
 
   return (
-    <div className={`min-h-screen relative flex flex-col items-center justify-center p-4 transition-all duration-700 font-sans select-none overflow-hidden ${
+    <div className={`min-h-screen relative flex flex-col items-center justify-start p-4 transition-all duration-700 font-sans select-none overflow-x-hidden ${
       isDark ? 'bg-[#050505] text-white' : 'bg-[#fafafd] text-gray-900'
     }`}>
       
@@ -291,15 +330,10 @@ export default function Calculator() {
       </div>
 
       {/* Main App Container */}
-      <div className="w-full max-w-md z-10 flex flex-col items-center">
+      <main className="w-full max-w-md z-10 flex flex-col items-center pt-8 md:pt-14">
         
         {/* Top Header Branding (Luxury AI Corporation Style) */}
-        <motion.div 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-6 flex flex-col items-center gap-1.5"
-        >
+        <header className="text-center mb-6 flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border shadow-sm bg-amber-500/10 text-amber-500 border-amber-500/25">
             <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20" />
             <span>Ashwani Intelligence™ Special</span>
@@ -310,7 +344,7 @@ export default function Calculator() {
           <p className={`text-[10px] uppercase tracking-[0.25em] font-medium ${isDark ? 'text-white/40' : 'text-gray-400'}`}>
             Enterprise Quantum Computation • Certified 256-Bit Accuracy
           </p>
-        </motion.div>
+        </header>
 
         {/* The Glassmorphic Calculator Frame */}
         <div className="relative w-full">
@@ -341,7 +375,7 @@ export default function Calculator() {
                       setTimeout(() => synth.playClick(), 50);
                     }
                   }}
-                  className={`p-2.5 rounded-xl border transition-all duration-300 ${
+                  className={`p-2.5 rounded-xl border transition-all duration-300 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                     soundEnabled 
                       ? 'bg-amber-500/15 border-amber-500/20 text-amber-400 hover:bg-amber-500/25' 
                       : isDark 
@@ -349,6 +383,7 @@ export default function Calculator() {
                         : 'bg-black/5 border-black/5 text-black/40 hover:bg-black/10'
                   }`}
                   title={soundEnabled ? 'Mute Sounds' : 'Unmute Sounds'}
+                  aria-label={soundEnabled ? "Mute interface feedback sounds" : "Unmute interface feedback sounds"}
                 >
                   {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                 </button>
@@ -359,12 +394,13 @@ export default function Calculator() {
                     playClickSound();
                     setIsDark(!isDark);
                   }}
-                  className={`p-2.5 rounded-xl border transition-all duration-300 ${
+                  className={`p-2.5 rounded-xl border transition-all duration-300 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                     isDark 
                       ? 'bg-white/5 border-white/5 text-white/60 hover:bg-white/10 hover:text-white' 
                       : 'bg-black/5 border-black/5 text-black/60 hover:bg-black/10 hover:text-black'
                   }`}
                   title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  aria-label={isDark ? "Switch to light visual aesthetic" : "Switch to dark visual aesthetic"}
                 >
                   {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                 </button>
@@ -379,11 +415,14 @@ export default function Calculator() {
             </div>
 
             {/* Calculator Display */}
-            <div className={`rounded-[24px] p-6 mb-5 flex flex-col items-end justify-between min-h-[140px] border transition-all duration-300 ${
-              isDark 
-                ? 'bg-black/40 border-white/5 text-white' 
-                : 'bg-white/60 border-black/5 text-black'
-            }`}>
+            <div 
+              aria-live="polite"
+              className={`rounded-[24px] p-6 mb-5 flex flex-col items-end justify-between min-h-[140px] border transition-all duration-300 ${
+                isDark 
+                  ? 'bg-black/40 border-white/5 text-white' 
+                  : 'bg-white/60 border-black/5 text-black'
+              }`}
+            >
               {/* Expression Log */}
               <div className="w-full overflow-hidden text-right whitespace-nowrap scrollbar-none">
                 <span className={`text-base font-mono tracking-tight font-medium ${isDark ? 'text-white/40' : 'text-black/40'}`}>
@@ -409,8 +448,10 @@ export default function Calculator() {
                   </motion.div>
                 ) : (
                   <div className="flex items-center gap-1">
-                    <span className={`text-6xl font-light tracking-tight ${expression === '' ? 'opacity-30' : ''}`}>
-                      {expression ? '...' : '?'}
+                    <span className={`font-light tracking-tight transition-all duration-200 ${
+                      expression.length > 15 ? 'text-2xl' : expression.length > 10 ? 'text-4xl' : 'text-6xl'
+                    }`}>
+                      {formatExpression(expression)}
                     </span>
                     {expression !== '' && (
                       <motion.div
@@ -436,44 +477,48 @@ export default function Calculator() {
               <button
                 id="btn-ac"
                 onClick={handleClear}
-                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-white/10 border-white/10 text-white hover:bg-white/15' 
                     : 'bg-black/5 border-black/5 text-gray-800 hover:bg-black/10'
                 }`}
+                aria-label="Clear calculations"
               >
                 C
               </button>
               <button
                 id="btn-plus-minus"
                 onClick={handleToggleSign}
-                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-white/10 border-white/10 text-white hover:bg-white/15' 
                     : 'bg-black/5 border-black/5 text-gray-800 hover:bg-black/10'
                 }`}
+                aria-label="Toggle mathematical sign"
               >
                 ±
               </button>
               <button
                 id="btn-percent"
                 onClick={handlePercent}
-                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                className={`h-16 rounded-2xl font-semibold text-lg transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-white/10 border-white/10 text-white hover:bg-white/15' 
                     : 'bg-black/5 border-black/5 text-gray-800 hover:bg-black/10'
                 }`}
+                aria-label="Percent coefficient"
               >
                 %
               </button>
               <button
                 id="btn-divide"
                 onClick={() => handleInput('÷')}
-                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border ${
+                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-amber-500/20 border-amber-500/20 text-amber-500 hover:bg-amber-500/30' 
                     : 'bg-amber-500/10 border-amber-500/20 text-amber-600 hover:bg-amber-500/20'
                 }`}
+                aria-label="Division operator"
               >
                 ÷
               </button>
@@ -484,11 +529,12 @@ export default function Calculator() {
                   key={num}
                   id={`btn-${num}`}
                   onClick={() => handleInput(num)}
-                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                     isDark 
                       ? 'bg-white/5 border-white/5 text-white hover:bg-white/10' 
                       : 'bg-black/[0.03] border-black/[0.04] text-gray-800 hover:bg-black/[0.06]'
                   }`}
+                  aria-label={`Digit ${num}`}
                 >
                   {num}
                 </button>
@@ -496,11 +542,12 @@ export default function Calculator() {
               <button
                 id="btn-multiply"
                 onClick={() => handleInput('×')}
-                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border ${
+                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-amber-500/20 border-amber-500/20 text-amber-500 hover:bg-amber-500/30' 
                     : 'bg-amber-500/10 border-amber-500/20 text-amber-600 hover:bg-amber-500/20'
                 }`}
+                aria-label="Multiplication operator"
               >
                 ×
               </button>
@@ -511,11 +558,12 @@ export default function Calculator() {
                   key={num}
                   id={`btn-${num}`}
                   onClick={() => handleInput(num)}
-                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                     isDark 
                       ? 'bg-white/5 border-white/5 text-white hover:bg-white/10' 
                       : 'bg-black/[0.03] border-black/[0.04] text-gray-800 hover:bg-black/[0.06]'
                   }`}
+                  aria-label={`Digit ${num}`}
                 >
                   {num}
                 </button>
@@ -523,11 +571,12 @@ export default function Calculator() {
               <button
                 id="btn-subtract"
                 onClick={() => handleInput('−')}
-                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border ${
+                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-amber-500/20 border-amber-500/20 text-amber-500 hover:bg-amber-500/30' 
                     : 'bg-amber-500/10 border-amber-500/20 text-amber-600 hover:bg-amber-500/20'
                 }`}
+                aria-label="Subtraction operator"
               >
                 -
               </button>
@@ -538,11 +587,12 @@ export default function Calculator() {
                   key={num}
                   id={`btn-${num}`}
                   onClick={() => handleInput(num)}
-                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                  className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                     isDark 
                       ? 'bg-white/5 border-white/5 text-white hover:bg-white/10' 
                       : 'bg-black/[0.03] border-black/[0.04] text-gray-800 hover:bg-black/[0.06]'
                   }`}
+                  aria-label={`Digit ${num}`}
                 >
                   {num}
                 </button>
@@ -550,11 +600,12 @@ export default function Calculator() {
               <button
                 id="btn-add"
                 onClick={() => handleInput('+')}
-                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border ${
+                className={`h-16 rounded-2xl font-semibold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center border focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-amber-500/20 border-amber-500/20 text-amber-500 hover:bg-amber-500/30' 
                     : 'bg-amber-500/10 border-amber-500/20 text-amber-600 hover:bg-amber-500/20'
                 }`}
+                aria-label="Addition operator"
               >
                 +
               </button>
@@ -563,35 +614,38 @@ export default function Calculator() {
               <button
                 id="btn-0"
                 onClick={() => handleInput('0')}
-                className={`h-16 col-span-2 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                className={`h-16 col-span-2 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-white/5 border-white/5 text-white hover:bg-white/10' 
                     : 'bg-black/[0.03] border-black/[0.04] text-gray-800 hover:bg-black/[0.06]'
                 }`}
+                aria-label="Digit 0"
               >
                 0
               </button>
               <button
                 id="btn-decimal"
                 onClick={() => handleInput('.')}
-                className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm ${
+                className={`h-16 rounded-2xl font-normal text-xl transition-all duration-150 active:scale-95 flex items-center justify-center border shadow-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
                   isDark 
                     ? 'bg-white/5 border-white/5 text-white hover:bg-white/10' 
                     : 'bg-black/[0.03] border-black/[0.04] text-gray-800 hover:bg-black/[0.06]'
                 }`}
+                aria-label="Decimal point"
               >
                 .
               </button>
               <button
                 id="btn-equals"
                 onClick={handleEquals}
-                className="h-16 rounded-2xl font-bold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center bg-amber-500 text-black shadow-lg hover:bg-amber-400 cursor-pointer"
+                className="h-16 rounded-2xl font-bold text-2xl transition-all duration-150 active:scale-95 flex items-center justify-center bg-amber-500 text-black shadow-lg hover:bg-amber-400 cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+                aria-label="Request dynamic computation license output"
               >
                 =
               </button>
             </div>
 
-            <div className="text-center mt-5 text-[10px] text-white/20 tracking-tight">
+            <div className="text-center mt-5 text-[9px] text-white/20 tracking-tight">
               Designed by Ashwani Intelligence Labs • Assembly required.
             </div>
           </motion.div>
@@ -611,7 +665,7 @@ export default function Calculator() {
                   <div className="text-center space-y-4">
                     {/* Locked Golden Ring Icon */}
                     <div className="mx-auto w-16 h-16 bg-gradient-to-r from-amber-400 to-amber-600 rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(245,158,11,0.5)] mb-4 animate-bounce">
-                      <span className="text-3xl">🔒</span>
+                      <span className="text-3xl" role="img" aria-label="Padlock emoji indicating locked result">🔒</span>
                     </div>
                     
                     <h2 className="text-3xl font-extrabold tracking-tight">Purchase Your Result™</h2>
@@ -628,27 +682,27 @@ export default function Calculator() {
                     {/* License Feature Checklist */}
                     <div className="py-5 grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-4 text-left border-y border-white/10 my-4 text-xs">
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Right to know this answer</span>
                       </div>
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Unlimited viewing*</span>
                       </div>
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Certified by Ashwani Intelligence Labs</span>
                       </div>
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Enterprise Arithmetic Standard</span>
                       </div>
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Numerically Verified Ownership</span>
                       </div>
                       <div className="flex items-center space-x-2.5">
-                        <span className="text-amber-400 font-extrabold">✔</span>
+                        <span className="text-amber-400 font-extrabold" aria-hidden="true">✔</span>
                         <span className="text-white/80">Licensed Mathematics</span>
                       </div>
                     </div>
@@ -674,7 +728,7 @@ export default function Calculator() {
                         playClickSound();
                         setPaywallScreen('complete-payment');
                       }}
-                      className="w-full py-4 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-black font-black rounded-2xl text-base hover:brightness-110 active:scale-[0.98] transition-all duration-150 shadow-lg cursor-pointer text-center"
+                      className="w-full py-4 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-black font-black rounded-2xl text-base hover:brightness-110 active:scale-[0.98] transition-all duration-150 shadow-lg cursor-pointer text-center focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                     >
                       Buy Premium — ${lastCalculatedPrice}
                     </button>
@@ -683,7 +737,7 @@ export default function Calculator() {
                       <button
                         id="maybe-later-button"
                         onClick={closePaywallAndGoBack}
-                        className="flex-1 py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer"
+                        className="flex-1 py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer focus-visible:ring-1 focus-visible:ring-white/25 focus-visible:outline-none"
                       >
                         Maybe Later
                       </button>
@@ -691,7 +745,7 @@ export default function Calculator() {
                       <button
                         id="go-back-button"
                         onClick={closePaywallAndGoBack}
-                        className="flex-1 py-2 text-amber-500/80 text-xs font-bold hover:text-amber-400 cursor-pointer"
+                        className="flex-1 py-2 text-amber-500/80 text-xs font-bold hover:text-amber-400 cursor-pointer focus-visible:ring-1 focus-visible:ring-amber-400 focus-visible:outline-none"
                       >
                         Go Back
                       </button>
@@ -707,7 +761,7 @@ export default function Calculator() {
                 {paywallScreen === 'complete-payment' && (
                   <div className="text-center space-y-5">
                     <div className="mx-auto w-14 h-14 bg-amber-500/10 border border-amber-500/30 rounded-full flex items-center justify-center text-amber-400 animate-pulse">
-                      <Sparkles className="w-7 h-7" />
+                      <Sparkles className="w-7 h-7" aria-hidden="true" />
                     </div>
 
                     <h2 className="text-2xl font-black tracking-tight text-white">Complete Payment</h2>
@@ -739,7 +793,7 @@ export default function Calculator() {
                     <button
                       id="pay-now-button"
                       onClick={startPaymentProcessing}
-                      className="w-full py-4 bg-amber-500 hover:bg-amber-400 text-black font-black rounded-2xl text-base transition-all duration-150 active:scale-[0.98] shadow-lg cursor-pointer"
+                      className="w-full py-4 bg-amber-500 hover:bg-amber-400 text-black font-black rounded-2xl text-base transition-all duration-150 active:scale-[0.98] shadow-lg cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                     >
                       Pay Now — ${lastCalculatedPrice}
                     </button>
@@ -750,7 +804,7 @@ export default function Calculator() {
                         playClickSound();
                         setPaywallScreen('license');
                       }}
-                      className="w-full py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer"
+                      className="w-full py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer focus-visible:ring-1 focus-visible:ring-white/25 focus-visible:outline-none"
                     >
                       Go Back
                     </button>
@@ -765,7 +819,7 @@ export default function Calculator() {
                       <div className="absolute inset-0 rounded-full border-4 border-amber-500/10 border-t-amber-500 animate-spin" />
                       {/* Bouncing lightning inside */}
                       <div className="absolute inset-3 rounded-full bg-amber-500/15 flex items-center justify-center animate-pulse">
-                        <Lock className="w-7 h-7 text-amber-400" />
+                        <Lock className="w-7 h-7 text-amber-400" aria-hidden="true" />
                       </div>
                     </div>
 
@@ -806,7 +860,7 @@ export default function Calculator() {
                 {paywallScreen === 'gateway-offline' && (
                   <div className="text-center space-y-5 py-4">
                     <div className="mx-auto w-16 h-16 bg-red-500/15 border border-red-500/35 rounded-full flex items-center justify-center text-red-400 animate-pulse">
-                      <ShieldAlert className="w-8 h-8" />
+                      <ShieldAlert className="w-8 h-8" aria-hidden="true" />
                     </div>
 
                     <h2 className="text-2xl font-black text-white tracking-tight">Payment Gateway Offline</h2>
@@ -827,7 +881,7 @@ export default function Calculator() {
                         playClickSound();
                         setPaywallScreen('complete-payment');
                       }}
-                      className="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-2xl text-base transition-all duration-150 active:scale-[0.98] shadow-lg cursor-pointer"
+                      className="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-2xl text-base transition-all duration-150 active:scale-[0.98] shadow-lg cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
                     >
                       Try Again
                     </button>
@@ -835,7 +889,7 @@ export default function Calculator() {
                     <button
                       id="go-back-calc-button"
                       onClick={closePaywallAndGoBack}
-                      className="w-full py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer"
+                      className="w-full py-2 text-white/40 text-xs font-semibold hover:text-white/60 cursor-pointer focus-visible:ring-1 focus-visible:ring-white/25 focus-visible:outline-none"
                     >
                       Go Back
                     </button>
@@ -846,22 +900,193 @@ export default function Calculator() {
           </AnimatePresence>
         </div>
 
-        {/* Outer Premium Footer */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5, duration: 0.6 }}
-          className="text-center mt-8 max-w-sm"
-        >
-          <div className="text-white/15 uppercase tracking-[0.4em] text-[10px] font-bold">
-            Arithmetic as a Service
-          </div>
-          <div className={`text-[10px] font-medium leading-relaxed mt-2 ${isDark ? 'text-white/30' : 'text-gray-400'}`}>
-            AISC systems are hosted on zero-gravity servers in Geneva, Switzerland. Fully compliant with standard fiscal regulations for division by zero.
-          </div>
-        </motion.div>
+        {/* About AISC Frosted Glass Modal */}
+        <AnimatePresence>
+          {aboutOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+              onClick={() => setAboutOpen(false)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 180 }}
+                className={`w-full max-w-lg rounded-[32px] border p-6 md:p-8 shadow-[0_30px_120px_rgba(0,0,0,0.85)] relative flex flex-col max-h-[85vh] ${
+                  isDark 
+                    ? 'bg-[#0c0d12]/95 border-white/10 text-white' 
+                    : 'bg-[#fafafd]/95 border-black/10 text-gray-900 shadow-2xl'
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Top Header */}
+                <div className={`flex items-center justify-between border-b pb-4 mb-6 ${isDark ? 'border-white/10' : 'border-black/10'}`}>
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="w-5 h-5 text-amber-500" />
+                    <h2 className="text-xl font-extrabold tracking-tight">
+                      About AISC
+                    </h2>
+                  </div>
+                  <button
+                    id="close-about-button"
+                    onClick={() => { playClickSound(); setAboutOpen(false); }}
+                    className={`p-2 rounded-full transition-all duration-300 hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none ${
+                      isDark 
+                        ? 'hover:bg-white/10 text-white/70 hover:text-white' 
+                        : 'hover:bg-black/5 text-gray-500 hover:text-black'
+                    }`}
+                    aria-label="Close About details"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-      </div>
+                {/* Content Sections */}
+                <div className="space-y-6 text-sm leading-relaxed pr-1 overflow-y-auto max-h-[55vh] scrollbar-thin">
+                  
+                  {/* Section 1 */}
+                  <div className="space-y-2">
+                    <h3 className={`font-bold text-base flex items-center gap-2 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                      <span>✨</span> What is AISC?
+                    </h3>
+                    <p className={isDark ? 'text-white/80' : 'text-gray-700'}>
+                      The <strong>Ashwani Intelligence™ Special Calculator (AISC)</strong> is an ultra-premium, high-fidelity mathematical instrument designed to run zero-gravity calculations. Encased in beautiful Apple-inspired glassmorphism, it parodies aggressive corporate monetization strategies, SaaS paywalls, and aggressive upselling tactics found in modern digital products.
+                    </p>
+                  </div>
+
+                  {/* Section 2 */}
+                  <div className="space-y-2">
+                    <h3 className={`font-bold text-base flex items-center gap-2 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                      <span>💰</span> Why does the premium price equal the answer?
+                    </h3>
+                    <p className={isDark ? 'text-white/80' : 'text-gray-700'}>
+                      AISC introduces the groundbreaking <strong>Result-Based Dynamic Pricing</strong> system: the exact monetary value required to purchase lifetime rights to view your calculated answer is equal to the result itself. If you calculate <code className="font-mono bg-white/5 px-1.5 py-0.5 rounded">2 + 2</code>, your premium fee is a modest <code className="text-amber-400 font-bold">$4</code>. If you multiply large values, your calculation cost reaches millions. The math is complete, but it is held hostage until you buy!
+                    </p>
+                  </div>
+
+                  {/* Section 3 */}
+                  <div className="space-y-2">
+                    <h3 className={`font-bold text-base flex items-center gap-2 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                      <span>😂</span> Why was this built?
+                    </h3>
+                    <p className={isDark ? 'text-white/80' : 'text-gray-700'}>
+                      In a world filled with paywalled features, subscription exhaustion, and popups asking for your credit card to do basic tasks, AISC stands as a loving, interactive satire. It highlights how absurd everyday utilities would feel if they were run by venture-backed startups trying to optimize quarter earnings.
+                    </p>
+                  </div>
+
+                  {/* Section 4 */}
+                  <div className="space-y-2">
+                    <h3 className={`font-bold text-base flex items-center gap-2 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                      <span>🎨</span> Design Philosophy
+                    </h3>
+                    <p className={isDark ? 'text-white/80' : 'text-gray-700'}>
+                      Crafted to echo the elite hardware and software aesthetic of premium personal devices (like Apple Vision Pro panel UI and clean macOS controls), we pair Inter and Space Grotesk typefaces with high-performance glass shadows, custom color gradients, tactile audio synthesizers, and seamless motion.
+                    </p>
+                  </div>
+
+                  {/* Section 5 */}
+                  <div className="space-y-2">
+                    <h3 className="font-bold text-base flex items-center gap-2 text-amber-500">
+                      <span>⚠️</span> Interactive Parody Notice
+                    </h3>
+                    <div className={`p-4 rounded-2xl border text-xs leading-relaxed ${isDark ? 'bg-amber-500/10 border-amber-500/20 text-amber-300' : 'bg-amber-50/70 border-amber-200 text-amber-800'}`}>
+                      This application is strictly educational satire, parody, and entertainment. <strong>No real financial charges, credit card inputs, or payment processing occur</strong> at any point. All loading sequences, certificates of math ownership, and offline gateways are simulated jokes. No actual results are sent or exposed.
+                    </div>
+                  </div>
+
+                  {/* Section 6 */}
+                  <div className="space-y-2 pb-2">
+                    <h3 className={`font-bold text-base flex items-center gap-2 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                      <span>❓</span> Frequently Asked Questions
+                    </h3>
+                    <div className="space-y-3 pl-1">
+                      <div>
+                        <p className={`font-bold text-xs ${isDark ? 'text-white' : 'text-gray-900'}`}>Q: If I try to pay, will I actually see the calculation result?</p>
+                        <p className={`text-xs ${isDark ? 'text-white/70' : 'text-gray-600'}`}>A: No, the system simulates a payment gateway offline timeout error ("pi is volatile today"), safely retaining the mathematical lock and keeping the joke intact!</p>
+                      </div>
+                      <div>
+                        <p className={`font-bold text-xs ${isDark ? 'text-white' : 'text-gray-900'}`}>Q: Can I get an Enterprise discount?</p>
+                        <p className={`text-xs ${isDark ? 'text-white/70' : 'text-gray-600'}`}>A: Only if you purchase the 'Corporate Multi-User Infinite Addition' tier starting at $2.5 Million.</p>
+                      </div>
+                      <div>
+                        <p className={`font-bold text-xs ${isDark ? 'text-white' : 'text-gray-900'}`}>Q: Who created this mathematical masterpiece?</p>
+                        <p className={`text-xs ${isDark ? 'text-white/70' : 'text-gray-600'}`}>A: Engineered with extreme dedication to premium satire by Ashwani Intelligence Labs.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Footer inside the modal */}
+                <div className={`mt-6 pt-4 border-t text-center ${isDark ? 'border-white/10' : 'border-black/10'}`}>
+                  <button
+                    id="close-about-modal-btn"
+                    onClick={() => { playClickSound(); setAboutOpen(false); }}
+                    className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 text-black font-bold rounded-2xl text-xs transition-all duration-150 active:scale-[0.98] shadow-md cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none"
+                  >
+                    Return to Calculator
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* New Elegant Apple-Inspired Footer */}
+        <footer className="w-full max-w-md mt-12 mb-8 text-center px-4">
+          <div className={`w-full h-[1px] my-6 ${isDark ? 'bg-white/10' : 'bg-black/10'}`} />
+          
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs font-semibold">
+            <button
+              id="footer-about-link"
+              onClick={() => { playClickSound(); setAboutOpen(true); }}
+              className={`cursor-pointer transition-colors duration-200 ${
+                isDark ? 'text-white/50 hover:text-amber-400' : 'text-gray-500 hover:text-amber-600'
+              }`}
+            >
+              About
+            </button>
+            <span className={isDark ? 'text-white/20' : 'text-black/20'}>•</span>
+            <button
+              id="footer-privacy-link"
+              onClick={() => {
+                playClickSound();
+                alert("Privacy Policy: We do not collect or save any of your numbers. Division by zero remains confidential. All processing is transient inside your state of mind.");
+              }}
+              className={`cursor-pointer transition-colors duration-200 ${
+                isDark ? 'text-white/50 hover:text-amber-400' : 'text-gray-500 hover:text-amber-600'
+              }`}
+            >
+              Privacy
+            </button>
+            <span className={isDark ? 'text-white/20' : 'text-black/20'}>•</span>
+            <a
+              id="footer-instagram-link"
+              href="https://www.instagram.com/ashwani_44/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => playClickSound()}
+              className={`transition-colors duration-200 ${
+                isDark ? 'text-white/50 hover:text-amber-400' : 'text-gray-500 hover:text-amber-600'
+              }`}
+            >
+              Instagram
+            </a>
+            <span className={isDark ? 'text-white/20' : 'text-black/20'}>•</span>
+            <span className={isDark ? 'text-white/40 font-medium' : 'text-gray-500 font-medium'}>
+              Made with ❤️ by Ashwani Intelligence Labs
+            </span>
+          </div>
+          
+          <div className={`text-[10px] mt-3 font-medium tracking-wide ${isDark ? 'text-white/25' : 'text-gray-400'}`}>
+            © 2026 Ashwani Intelligence™ • Arithmetic as a Service
+          </div>
+        </footer>
+
+      </main>
     </div>
   );
 }

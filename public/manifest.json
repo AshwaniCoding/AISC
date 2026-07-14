@@ -1,0 +1,17 @@
+{
+  "short_name": "AISC Calc",
+  "name": "Ashwani Intelligence Special Calculator",
+  "description": "The world's most luxurious and expensive calculator. Satirical premium mathematical computational software.",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#050505",
+  "theme_color": "#f59e0b",
+  "display": "standalone",
+  "orientation": "portrait"
+}

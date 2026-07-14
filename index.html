@@ -3,7 +3,80 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ashwani Intelligence™ Calculator</title>
+    <title>Ashwani Intelligence™ Premium Calculator | The World's Most Expensive Calculator</title>
+    
+    <!-- Primary SEO Metadata -->
+    <meta name="description" content="A hilarious Apple-inspired calculator that refuses to reveal your answer until you buy it. The subscription price equals your calculation result. A satirical premium calculator experience built for fun." />
+    <meta name="keywords" content="premium calculator, funny calculator, meme calculator, AI calculator, subscription calculator, paywall calculator, expensive calculator, calculator joke, glassmorphism calculator, Ashwani Intelligence, viral calculator, luxury calculator, calculator parody, calculator app, Apple inspired calculator" />
+    <meta name="author" content="Ashwani Intelligence Labs" />
+    <link rel="canonical" href="https://ais-premium-calculator.vercel.app/" />
+    
+    <!-- Open Graph / Facebook Previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ais-premium-calculator.vercel.app/" />
+    <meta property="og:title" content="Ashwani Intelligence™ Premium Calculator" />
+    <meta property="og:description" content="A hilarious Apple-inspired calculator that refuses to reveal your answer until you buy it. The subscription price equals your calculation result. A satirical premium calculator experience built for fun." />
+    <meta property="og:image" content="https://ais-premium-calculator.vercel.app/og-preview.png" />
+
+    <!-- Twitter Previews -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://ais-premium-calculator.vercel.app/" />
+    <meta name="twitter:title" content="Ashwani Intelligence™ Premium Calculator" />
+    <meta name="twitter:description" content="A hilarious Apple-inspired calculator that refuses to reveal your answer until you buy it. The subscription price equals your calculation result." />
+    <meta name="twitter:image" content="https://ais-premium-calculator.vercel.app/og-preview.png" />
+
+    <!-- Mobile & PWA Configuration -->
+    <meta name="theme-color" content="#f59e0b" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+
+    <!-- Structured Data: JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Ashwani Intelligence™ Special Calculator",
+      "operatingSystem": "Web",
+      "applicationCategory": "BusinessApplication",
+      "description": "A satirical, Apple-inspired premium calculator experience that mocks SaaS monetization strategies. The calculated mathematical results are blocked by a custom premium dynamic price.",
+      "url": "https://ais-premium-calculator.vercel.app/",
+      "creator": {
+        "@type": "Organization",
+        "name": "Ashwani Intelligence Labs",
+        "url": "https://ais-premium-calculator.vercel.app/"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0.00",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
+
+    <!-- Google Analytics 4 Placeholder -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PLACEHOLDER" id="ga-script-element"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      // Lazy load GA if variable injected or fallback
+      const gaId = import.meta?.env?.VITE_GA_MEASUREMENT_ID || "G-PLACEHOLDER";
+      if (gaId && gaId !== "G-PLACEHOLDER") {
+        gtag('config', gaId);
+      }
+    </script>
+
+    <!-- Microsoft Clarity Placeholder -->
+    <script type="text/javascript">
+      (function(c,l,a,r,i,t,y){
+          const clarityId = import.meta?.env?.VITE_CLARITY_PROJECT_ID;
+          if (!clarityId) return;
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window,document,"clarity","script", import.meta?.env?.VITE_CLARITY_PROJECT_ID || "");
+    </script>
   </head>
   <body>
     <div id="root"></div>
