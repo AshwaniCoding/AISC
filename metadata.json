@@ -1,0 +1,6 @@
+{
+  "name": "Premium Calculator",
+  "description": "A premium calculator with high-precision arithmetic, glassmorphism UI, and ultra-high-value premium upgrades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
