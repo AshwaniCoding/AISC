@@ -61,8 +61,8 @@
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       // Lazy load GA if variable injected or fallback
-      const gaId = import.meta?.env?.VITE_GA_MEASUREMENT_ID || "G-PLACEHOLDER";
-      if (gaId && gaId !== "G-PLACEHOLDER") {
+      const gaId = "%VITE_GA_MEASUREMENT_ID%";
+      if (gaId && gaId !== "%VITE_GA_MEASUREMENT_ID%" && gaId !== "G-PLACEHOLDER") {
         gtag('config', gaId);
       }
     </script>
@@ -70,12 +70,12 @@
     <!-- Microsoft Clarity Placeholder -->
     <script type="text/javascript">
       (function(c,l,a,r,i,t,y){
-          const clarityId = import.meta?.env?.VITE_CLARITY_PROJECT_ID;
-          if (!clarityId) return;
+          const clarityId = "%VITE_CLARITY_PROJECT_ID%";
+          if (!clarityId || clarityId === "%VITE_CLARITY_PROJECT_ID%") return;
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
           t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
           y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window,document,"clarity","script", import.meta?.env?.VITE_CLARITY_PROJECT_ID || "");
+      })(window,document,"clarity","script", "%VITE_CLARITY_PROJECT_ID%");
     </script>
   </head>
   <body>
