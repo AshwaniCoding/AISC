@@ -5,3 +5,15 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
+
+/* Ensure crisp glassmorphic backdrop filters render perfectly in Safari and iOS devices */
+.backdrop-blur-3xl {
+  -webkit-backdrop-filter: blur(64px) !important;
+  backdrop-filter: blur(64px) !important;
+}
+
+.backdrop-blur-md {
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+

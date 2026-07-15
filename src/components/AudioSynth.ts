@@ -3,7 +3,14 @@ class AudioSynth {
 
   init() {
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        try {
+          this.ctx = new AudioCtx();
+        } catch (e) {
+          console.warn('Failed to construct AudioContext:', e);
+        }
+      }
     }
   }
 
